@@ -355,7 +355,11 @@ class Transport:
     def _body_chunks(self, response, limit):
         coding = response.headers.get('content-encoding', response.headers.get('Content-Encoding', ''))
         coding = coding.strip().lower()
-        if coding in ('', 'identity'):
+        # 'base64' is no HTTP coding: an S3 metadata label Tappytoon's CDN sends on some series' plain JPEG
+        # pages. Browsers ignore it, and so does httpx, so a picture's bytes are read as sent; one that is not
+        # a picture is still refused when it is checked. Any other kind of response keeps the refusal.
+        kind = response.headers.get('content-type', '').strip().lower()
+        if coding in ('', 'identity') or (coding == 'base64' and kind.startswith('image/')):
             yield from response.iter_bytes()
             return
         if coding != 'gzip':

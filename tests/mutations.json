@@ -13502,5 +13502,21 @@
   "new": "                   \"OR e.status IN ('queued','failed')\")",
   "test_file": "test_download_integration.py",
   "test": "test_retry_saves_a_known_episode_that_now_qualifies_as_purchased"
+ },
+ {
+  "id": "cdn-base64-label-refused",
+  "source": "comic_archive/transport.py",
+  "old": "if coding in ('', 'identity') or (coding == 'base64' and kind.startswith('image/')):",
+  "new": "if coding in ('', 'identity'):",
+  "test_file": "test_transport.py",
+  "test": "test_an_image_mislabelled_base64_is_read_as_sent_within_the_byte_limit"
+ },
+ {
+  "id": "cdn-base64-any-type",
+  "source": "comic_archive/transport.py",
+  "old": "(coding == 'base64' and kind.startswith('image/'))",
+  "new": "coding == 'base64'",
+  "test_file": "test_transport.py",
+  "test": "test_an_image_mislabelled_base64_is_read_as_sent_within_the_byte_limit"
  }
 ]

@@ -58,6 +58,31 @@ class TransportLimitTests(unittest.TestCase):
         with self.assertRaisesRegex(ArchiveError, 'unsupported content encoding'):
             Transport(client=Client([response])).get('https://tapas.io/series/42')
 
+    def test_an_image_mislabelled_base64_is_read_as_sent_within_the_byte_limit(self):
+        # Tappytoon's CDN sends some series' plain JPEG pages with "Content-Encoding: base64", an S3 label that
+        # is no HTTP coding; browsers ignore it and show the picture.
+        import httpx
+
+        image = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01' + b'page' * 10
+
+        def respond(request):
+            return httpx.Response(200, headers={'Content-Encoding': 'base64', 'Content-Type': 'image/jpeg'},
+                                  content=image)
+
+        for limit in (len(image), len(image) - 1):
+            with self.subTest(limit=limit), httpx.Client(transport=httpx.MockTransport(respond)) as client:
+                transport = Transport(client=client)
+                url = 'https://tapas.io/series/42'
+                if limit == len(image):
+                    self.assertEqual(transport.get(url, max_bytes=limit), image)
+                else:
+                    with self.assertRaises(ResponseLimit):
+                        transport.get(url, max_bytes=limit)
+        # Only a picture is let through: anything else so labelled is refused as before.
+        response = Response(headers={'Content-Encoding': 'base64', 'Content-Type': 'application/json'})
+        with self.assertRaisesRegex(ArchiveError, 'unsupported content encoding'):
+            Transport(client=Client([response])).get('https://tapas.io/series/42')
+
     def test_a_retry_uses_rotated_or_deleted_cookies_even_when_the_response_body_breaks(self):
         import httpx
 
